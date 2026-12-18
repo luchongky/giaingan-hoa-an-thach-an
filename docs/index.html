@@ -43,7 +43,7 @@ let store={};try{store=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ty=v=>(v/1e9).toLocaleString("vi-VN",{maximumFractionDigits:1});
-const all=()=>["Hoà An","Thạch An"].flatMap(c=>(store[c]||SEED[c]).map(p=>({...p,commune:c})));
+const all=()=>["Hoà An","Thạch An"].flatMap(c=>(store[c]||SEED[c]).filter(p=>p.budget>0).map(p=>({...p,commune:c})));
 function filtered(){const c=document.getElementById("commune").value,q=norm(document.getElementById("q").value);return all().filter(p=>(c==="Tất cả địa bàn"||p.commune===c)&&(!q||norm(p.name).includes(q)))}
 function sum(a,k){return a.reduce((s,p)=>s+(+p[k]||0),0)}
 function render(){const ps=filtered(),budget=sum(ps,"budget"),cum=sum(ps,"cumulativeDisbursement"),act=sum(ps,"actualSpend"),rate=budget?act/budget*100:0,cumRate=budget?cum/budget*100:0;
