@@ -4,19 +4,19 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f6f4ef;color:#17324d}
-header{background:#17324d;color:#fff;padding:20px}header h1{margin:0;font-size:22px}header p{margin:6px 0 0;opacity:.85}
+header{background:linear-gradient(120deg,#17324d,#24507e);color:#fff;padding:26px 20px}header h1{margin:0;font-size:22px}header p{margin:6px 0 0;opacity:.85}
 main{max-width:1200px;margin:auto;padding:16px}.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 button,select,input{padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px}
 button{cursor:pointer}button.active{background:#17324d;color:#fff}.primary{background:#2f8f6b;color:#fff;border-color:#2f8f6b}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
-.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px #17324d14}.card small{color:#64748b;font-weight:700}.card b{display:block;font-size:24px;margin-top:6px}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 18px #17324d14;border-top:4px solid #2f8f6b}.kpis .card:nth-child(2){border-top-color:#466d99}.kpis .card:nth-child(3){border-top-color:#d97706}.kpis .card:nth-child(4){border-top-color:#7c5cbf}.kpis .card:nth-child(5){border-top-color:#c2410c}.card small{color:#64748b;font-weight:700}.card b{display:block;font-size:24px;margin-top:6px}
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:13px}
 th,td{padding:10px;border-bottom:1px solid #e8edf1;text-align:left;vertical-align:top}th{background:#eef3f7}
 .num{text-align:right;white-space:nowrap}.prog{height:8px;background:#e2e8f0;border-radius:99px;min-width:90px}.prog i{display:block;height:100%;background:#2f8f6b;border-radius:99px}
 .wrap{overflow-x:auto;border-radius:14px}.msg{margin:10px 0;font-weight:600}.warn{color:#b45309}
 @media(max-width:700px){th:nth-child(3),td:nth-child(3){display:none}}
 </style></head><body>
-<header><h1>Theo dõi giải ngân vốn đầu tư công</h1><p>Xã Hoà An · Xã Thạch An · Kỳ báo cáo <span id="period">01/01/2026 – 18/12/2026</span></p></header>
+<header><h1>Theo dõi giải ngân vốn đầu tư công</h1><p>Bảng điều hành · Xã Hoà An · Xã Thạch An · Kỳ báo cáo <span id="period">01/01/2026 – 18/12/2026</span></p></header>
 <main>
 <div class="bar" id="filters"></div>
 <div class="bar"><label class="primary" style="padding:10px 14px;border-radius:10px;cursor:pointer">Nạp Excel B5-01<input id="file" type="file" accept=".xlsx,.xls" hidden></label>
@@ -25,6 +25,7 @@ th,td{padding:10px;border-bottom:1px solid #e8edf1;text-align:left;vertical-alig
 <div class="msg" id="msg"></div>
 <section class="kpis" id="kpis"></section>
 <section class="card" style="margin-bottom:14px"><small>SO SÁNH TỶ LỆ LŨY KẾ / DỰ TOÁN</small><div id="compare" style="margin-top:12px"></div></section>
+<section class="card" style="margin-bottom:14px"><small>CẦN CHÚ Ý · TỶ LỆ LŨY KẾ THẤP NHẤT</small><div id="alerts" style="margin-top:10px"></div></section>
 <div class="wrap"><table><thead><tr><th>Công trình</th><th>Địa bàn</th><th>Nhóm vốn</th><th class="num">Dự toán</th><th class="num">Lũy kế</th><th class="num">Thực chi</th><th class="num">Dư ứng</th><th>Tỷ lệ</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p style="color:#64748b;font-size:13px">Dữ liệu nạp từ file lưu trên trình duyệt này. Nguồn mặc định: B5-01 kỳ 01/01/2026–18/12/2026.</p>
 </main>
@@ -43,6 +44,7 @@ function render(){
  const sum=k=>ps.reduce((s,p)=>s+p[k],0),budget=sum("budget"),cum=sum("cumulativeDisbursement");
  document.getElementById("kpis").innerHTML=[["DỰ TOÁN",fmt(budget)],["LŨY KẾ GIẢI NGÂN",fmt(cum)],["THỰC CHI",fmt(sum("actualSpend"))],["TỶ LỆ LŨY KẾ",budget?(cum/budget*100).toFixed(1).replace(".",",")+"%":"0%"],["DỰ ÁN",ps.length]].map(([a,b])=>`<div class="card"><small>${a}</small><b>${b}</b></div>`).join("");
  document.getElementById("compare").innerHTML=Object.entries(data).map(([c,arr])=>{const b=arr.reduce((s,p)=>s+p.budget,0),u=arr.reduce((s,p)=>s+p.cumulativeDisbursement,0),r=b?u/b*100:0;return `<div style="display:grid;grid-template-columns:90px 1fr 70px;gap:10px;align-items:center;margin:8px 0"><span>${c}</span><div class="prog"><i style="width:${Math.min(r,100)}%"></i></div><b>${r.toFixed(1).replace(".",",")}%</b></div>`}).join("");
+ document.getElementById("alerts").innerHTML=all().map(p=>({...p,r:p.budget?p.cumulativeDisbursement/p.budget*100:0})).filter(p=>p.budget>0).sort((a,b)=>a.r-b.r).slice(0,3).map(p=>`<div style="padding:8px 0;border-bottom:1px solid #eef2f5"><b>${esc(p.name)}</b><br><small class="warn">${p.commune} · ${p.r.toFixed(1).replace(".",",")}% lũy kế · còn ${fmt(p.budget-p.cumulativeDisbursement)}</small></div>`).join("");
  document.getElementById("rows").innerHTML=ps.map(p=>{const r=p.budget?p.cumulativeDisbursement/p.budget*100:0;return `<tr><td><b>${esc(p.name)}</b><br><small>${p.code}</small></td><td>${p.commune}</td><td>${p.group==="Chi đầu tư các dự án"?"Đầu tư":"CTMT-QG"}</td><td class="num">${fmt(p.budget)}</td><td class="num">${fmt(p.cumulativeDisbursement)}</td><td class="num">${fmt(p.actualSpend)}</td><td class="num">${fmt(p.advanceOutstanding)}</td><td><div class="prog"><i style="width:${Math.min(r,100)}%"></i></div>${r.toFixed(0)}%</td></tr>`}).join("")||'<tr><td colspan="8">Không có dự án phù hợp.</td></tr>';
 }
 document.getElementById("q").oninput=render;document.getElementById("group").onchange=render;
