@@ -46,8 +46,8 @@ const ty=v=>(v/1e9).toLocaleString("vi-VN",{maximumFractionDigits:1});
 const all=()=>["Hoà An","Thạch An"].flatMap(c=>(store[c]||SEED[c]).map(p=>({...p,commune:c})));
 function filtered(){const c=document.getElementById("commune").value,q=norm(document.getElementById("q").value);return all().filter(p=>(c==="Tất cả địa bàn"||p.commune===c)&&(!q||norm(p.name).includes(q)))}
 function sum(a,k){return a.reduce((s,p)=>s+(+p[k]||0),0)}
-function render(){const ps=filtered(),budget=sum(ps,"budget"),cum=sum(ps,"cumulativeDisbursement"),act=sum(ps,"actualDisbursement"),rate=budget?act/budget*100:0,cumRate=budget?cum/budget*100:0;
-document.getElementById("period").textContent=SEED.period;document.getElementById("navCount").textContent=all().length;
+function render(){const ps=filtered(),budget=sum(ps,"budget"),cum=sum(ps,"cumulativeDisbursement"),act=sum(ps,"actualSpend"),rate=budget?act/budget*100:0,cumRate=budget?cum/budget*100:0;
+document.getElementById("period").textContent="01/01/2026 – 18/12/2026";document.getElementById("navCount").textContent=all().length;
 document.getElementById("kpis").innerHTML=`
 <div class="card kpi"><small>TỔNG KẾ HOẠCH VỐN</small><div class="big">${ty(budget)} <span>tỷ</span></div><span class="sub">Năm 2026 · Được giao trong năm</span></div>
 <div class="card kpi"><small>ĐÃ GIẢI NGÂN (THỰC CHI)</small><div class="big">${ty(act)} <span>tỷ</span></div><span class="up">Lũy kế ${ty(cum)} tỷ</span></div>
@@ -58,15 +58,15 @@ document.getElementById("compare").innerHTML=["Hoà An","Thạch An"].map(c=>{co
 const sorted=[...ps].sort((a,b)=>b.budget-a.budget);
 document.getElementById("rows").innerHTML=sorted.map(p=>{const r=p.budget?p.cumulativeDisbursement/p.budget*100:0,st=r>=80?["ok","Đúng tiến độ"]:r>=50?["mid","Cần theo dõi"]:["low","Chậm"];return `<tr><td><b>${esc(p.name)}</b><br><small class="sub">${esc(p.group||"")}</small></td><td>${p.commune}</td><td>${ty(p.budget)} tỷ</td><td>${ty(p.cumulativeDisbursement)} tỷ</td><td><b>${r.toFixed(0)}%</b><div class="bar" style="margin:4px 0;width:90px"><i style="width:${Math.min(r,100)}%"></i></div></td><td><span class="status ${st[0]}">${st[1]}</span></td></tr>`}).join("");
 document.getElementById("alerts").innerHTML=all().map(p=>({...p,r:p.budget?p.cumulativeDisbursement/p.budget*100:0})).filter(p=>p.budget>0).sort((a,b)=>a.r-b.r).slice(0,3).map(p=>`<div class="alert"><b>${esc(p.name)}</b><br><small class="warn">${p.commune} · ${p.r.toFixed(1).replace(".",",")}% lũy kế · còn ${ty(p.budget-p.cumulativeDisbursement)} tỷ</small></div>`).join("");
-document.getElementById("report").textContent=`Kỳ ${SEED.period}: kế hoạch ${ty(budget)} tỷ, lũy kế ${ty(cum)} tỷ (${cumRate.toFixed(1).replace(".",",")}%), thực chi ${ty(act)} tỷ (${rate.toFixed(1).replace(".",",")}%), ${ps.length} dự án. Nguồn B5-01 bcns.imas.vn.`}
-function exportCSV(){const rows=[["Dự án","Địa bàn","Kế hoạch","Lũy kế","Thực chi"],...filtered().map(p=>[p.name,p.commune,p.budget,p.cumulativeDisbursement,p.actualDisbursement])];const csv="\ufeff"+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bao-cao-giai-ngan.csv";a.click()}
+document.getElementById("report").textContent=`Kỳ ${"01/01/2026 – 18/12/2026"}: kế hoạch ${ty(budget)} tỷ, lũy kế ${ty(cum)} tỷ (${cumRate.toFixed(1).replace(".",",")}%), thực chi ${ty(act)} tỷ (${rate.toFixed(1).replace(".",",")}%), ${ps.length} dự án. Nguồn B5-01 bcns.imas.vn.`}
+function exportCSV(){const rows=[["Dự án","Địa bàn","Kế hoạch","Lũy kế","Thực chi"],...filtered().map(p=>[p.name,p.commune,p.budget,p.cumulativeDisbursement,p.actualSpend])];const csv="\ufeff"+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bao-cao-giai-ngan.csv";a.click()}
 document.getElementById("commune").onchange=render;document.getElementById("q").oninput=render;
 document.getElementById("file").onchange=async e=>{const f=e.target.files[0],msg=document.getElementById("msg");if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
 const head=rows.slice(0,15).flat().join(" ");let commune=head.includes("0405301807")||norm(head).includes("thach an")?"Thạch An":head.includes("0405101654")||norm(head).includes("hoa an")?"Hoà An":null;
 if(!commune)throw new Error("Không nhận diện được xã trong file, không nạp để tránh nhầm Hoà An.");
 let group="",ps=[];for(const r of rows){const code=String(r[1]||"").trim(),name=String(r[2]||"").trim();if(!name)continue;
 if(!/^\d{7}$/.test(code)){if(/^[AB]\s*-/.test(name))group=name;continue}
-const n=i=>Number(r[i])||0;ps.push({code,name,group,budget:n(7),cumulativeDisbursement:n(15),actualDisbursement:n(16),advanceBalance:n(17),remaining:n(23)})}
+const n=i=>Number(r[i])||0;ps.push({code,name,group,budget:n(7),cumulativeDisbursement:n(15),actualSpend:n(16),advanceBalance:n(17),remaining:n(23)})}
 if(!ps.length)throw new Error("Không đọc được dự án nào trong file.");
 store[commune]=ps;localStorage.setItem(KEY,JSON.stringify(store));render();msg.textContent=`Đã nạp ${ps.length} dự án ${commune}, dashboard cập nhật ngay.`}catch(err){msg.textContent="Lỗi: "+err.message}};
 render();
