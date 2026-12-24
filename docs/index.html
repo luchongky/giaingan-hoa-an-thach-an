@@ -46,7 +46,7 @@ const all=()=>["Hoà An","Thạch An"].flatMap(c=>(store[c]||SEED[c]).filter(p=>
 function filtered(){const c=document.getElementById("commune").value,q=norm(document.getElementById("q").value);return all().filter(p=>(c==="Tất cả địa bàn"||p.commune===c)&&(!q||norm(p.name).includes(q)))}
 function sum(a,k){return a.reduce((s,p)=>s+(+p[k]||0),0)}
 function render(){const ps=filtered(),budget=sum(ps,"budget"),cum=sum(ps,"cumulativeDisbursement"),act=sum(ps,"actualSpend"),rate=budget?act/budget*100:0,cumRate=budget?cum/budget*100:0;
-document.getElementById("period").textContent="01/01/2026 – 23/12/2026";document.getElementById("navCount").textContent=all().length;
+document.getElementById("period").textContent="01/01/2026 – 24/12/2026";document.getElementById("navCount").textContent=all().length;
 document.getElementById("kpis").innerHTML=`
 <div class="card kpi"><small>TỔNG KẾ HOẠCH VỐN</small><div class="big">${ty(budget)} <span>tỷ</span></div><span class="sub">Năm 2026 · Được giao trong năm</span></div>
 <div class="card kpi"><small>ĐÃ GIẢI NGÂN (THỰC CHI)</small><div class="big">${ty(act)} <span>tỷ</span></div><span class="up">Lũy kế ${ty(cum)} tỷ</span></div>
